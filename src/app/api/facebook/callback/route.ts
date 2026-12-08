@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
 
   const { staff } = await currentStaff();
   if (!staff) return NextResponse.redirect(new URL("/admin/login", request.url));
+  if (staff.mustChangePassword) return NextResponse.redirect(new URL("/admin/profile?first=1", request.url));
   if (!can(staff.role, "integrations.manage")) return back("fb=forbidden");
   if (metaConfigProblems().length) return back("fb=config");
 

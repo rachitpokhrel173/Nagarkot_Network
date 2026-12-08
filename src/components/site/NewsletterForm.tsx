@@ -22,7 +22,7 @@ export function NewsletterForm() {
       </div>
       {/* honeypot: hidden from people, bots fill it */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-px w-px opacity-0" />
-      <p className="text-xs text-white/40">कुनै पनि बेला सदस्यता हटाउन सकिन्छ। <a href="/privacy-policy" className="underline">गोपनीयता नीति</a></p>
+      <p className="text-xs text-white/60">कुनै पनि बेला सदस्यता हटाउन सकिन्छ। <a href="/privacy-policy" className="underline">गोपनीयता नीति</a></p>
       {state && <p role="status" className={`text-sm ${state.ok ? "text-green-300" : "text-red-300"}`}>{state.message}</p>}
     </form>
   );

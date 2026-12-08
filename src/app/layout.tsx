@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   ...(process.env.NEXT_PUBLIC_META_APP_ID ? { facebook: { appId: process.env.NEXT_PUBLIC_META_APP_ID } } : {}),
 };
 
-export const viewport: Viewport = { themeColor: "#c8102e", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#d1202b", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -4,7 +4,7 @@ import { can } from "@/lib/roles";
 /** CSV of newsletter subscribers (staff with subscriber access only). */
 export async function GET() {
   const { supabase, staff } = await currentStaff();
-  if (!staff || !can(staff.role, "subscribers.view")) return new Response("Forbidden", { status: 403 });
+  if (!staff || staff.mustChangePassword || !can(staff.role, "subscribers.view")) return new Response("Forbidden", { status: 403 });
   const rows: { email: string; subscribed_at: string; is_active: boolean; unsubscribed_at: string | null }[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from("newsletter_subscribers").select("email,subscribed_at,is_active,unsubscribed_at").order("subscribed_at").range(from, from + 999);

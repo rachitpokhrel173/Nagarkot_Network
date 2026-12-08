@@ -13,13 +13,13 @@ const subscribe = (cb: () => void) => {
   return () => clearInterval(t);
 };
 
-export function TodayDate() {
+export function TodayDate({ strong = "font-semibold text-white/90", soft = "text-white/55" }: { strong?: string; soft?: string }) {
   const text = useSyncExternalStore(subscribe, today, () => "|");
   const [bs, ad] = text.split("|");
   return (
     <span className="flex items-center gap-2 min-h-4" suppressHydrationWarning>
-      <span className="font-semibold text-white/90">{bs}</span>
-      {ad && <span className="hidden sm:inline text-white/55">{ad}</span>}
+      <span className={strong}>{bs}</span>
+      {ad && <span className={`hidden sm:inline ${soft}`}>{ad}</span>}
     </span>
   );
 }

@@ -56,13 +56,20 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
 }
 
 export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {
-  const { supabase } = await requireStaff();
+  const { supabase, staff } = await requireStaff({ allowPasswordChange: true });
   const pw = String(form.get("password") ?? "");
   if (pw.length < 10) return { ok: false, message: "Use at least 10 characters." };
   if (pw.length > 72) return { ok: false, message: "Use at most 72 characters." };
   if (pw !== String(form.get("confirm") ?? "")) return { ok: false, message: "The two passwords don't match." };
   const { error } = await supabase.auth.updateUser({ password: pw });
-  return error ? { ok: false, message: error.message } : { ok: true, message: "Password changed." };
+  if (error) return { ok: false, message: /different/i.test(error.message) ? "Choose a password different from the current one." : error.message };
+  if (staff.mustChangePassword) {
+    // Clear the "temporary password" flag (only the service role can write app_metadata).
+    const { error: flagError } = await adminClient().auth.admin.updateUserById(staff.id, { app_metadata: { must_change_password: false } });
+    if (flagError) return { ok: false, message: "Password changed, but the account could not be unlocked. Ask an administrator." };
+    redirect("/admin?welcome=1");
+  }
+  return { ok: true, message: "Password changed." };
 }
 
 // ───────────── Own profile ─────────────

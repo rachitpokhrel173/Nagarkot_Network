@@ -5,7 +5,7 @@ import { loadAnalytics, parseRange } from "@/lib/analytics";
 /** CSV export of the analytics page (same numbers, same permission). */
 export async function GET(request: Request) {
   const { supabase, staff } = await currentStaff();
-  if (!staff || !can(staff.role, "analytics.view")) return new Response("Forbidden", { status: 403 });
+  if (!staff || staff.mustChangePassword || !can(staff.role, "analytics.view")) return new Response("Forbidden", { status: 403 });
   const url = new URL(request.url);
   const range = parseRange(url.searchParams.get("range"));
   const kind = url.searchParams.get("kind") ?? "summary";

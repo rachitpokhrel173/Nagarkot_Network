@@ -13,6 +13,7 @@ const SETTINGS = "/admin/settings/social-media";
 export async function GET(request: NextRequest) {
   const { staff } = await currentStaff();
   if (!staff) return NextResponse.redirect(new URL("/admin/login", request.url));
+  if (staff.mustChangePassword) return NextResponse.redirect(new URL("/admin/profile?first=1", request.url));
   if (!can(staff.role, "integrations.manage")) return NextResponse.redirect(new URL(`${SETTINGS}?fb=forbidden`, request.url));
   if (metaConfigProblems().length) return NextResponse.redirect(new URL(`${SETTINGS}?fb=config`, request.url));
 

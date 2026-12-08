@@ -1,9 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-brand: #c8102e;
-  --color-brand-dark: #9b0c23;
-  --color-brand-soft: #fdecee;
+  /* Colours taken from the logo: its red and its royal blue */
+  --color-brand: #d1202b;
+  --color-brand-dark: #a8151f;
+  --color-brand-soft: #fdecec;
+  --color-navy: #17479a;
+  --color-navy-dark: #12387c;
+  --color-navy-soft: #e8eef8;
+  --color-navy-deep: #0b2350;
   --color-ink: #0f1b2d;
   --color-ink-2: #1e2a3d;
   --color-body: #27303d;
@@ -118,3 +123,7 @@ select.input { padding-right: 2rem; }
 .editor-content .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(200 16 46 / .08); pointer-events: none; }
 .editor-content .ProseMirror img.ProseMirror-selectednode { outline: 3px solid var(--color-brand); }
 .editor-content .ProseMirror div[data-youtube-video] { margin: 1em 0; }
+
+/* Footer column heading: white title with a short red rule */
+.footer-head { position: relative; margin-bottom: 1rem; padding-bottom: .6rem; font-weight: 700; font-size: 1.05rem; color: #fff; }
+.footer-head::after { content: ""; position: absolute; left: 0; bottom: 0; width: 2.25rem; height: 3px; border-radius: 2px; background: var(--color-brand); }

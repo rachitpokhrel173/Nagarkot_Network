@@ -16,6 +16,7 @@ const MAX_WIDTH = 2000;
 export async function POST(request: Request) {
   const { supabase, staff } = await currentStaff();
   if (!staff) return Response.json({ error: "Please sign in again." }, { status: 401 });
+  if (staff.mustChangePassword) return Response.json({ error: "Change your temporary password first (My profile)." }, { status: 403 });
   if (!can(staff.role, "media.upload")) return Response.json({ error: "You don't have permission to upload." }, { status: 403 });
   // Same-origin only (CSRF protection for this cookie-authenticated endpoint)
   const origin = request.headers.get("origin");

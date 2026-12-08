@@ -14,6 +14,8 @@ export type Staff = {
   slug: string | null;
   role: Role;
   avatar_url: string | null;
+  /** Set on accounts created with a temporary password: they must choose their own before using the newsroom. */
+  mustChangePassword: boolean;
 };
 
 /** The logged-in, active staff member, or null. One lookup per request. */
@@ -34,15 +36,17 @@ export const currentStaff = cache(async () => {
     .maybeSingle();
   const staff: Staff | null =
     p && p.is_active
-      ? { id: data.user.id, email: data.user.email ?? "", full_name: p.full_name, slug: p.slug, role: p.role, avatar_url: p.avatar_url }
+      ? { id: data.user.id, email: data.user.email ?? "", full_name: p.full_name, slug: p.slug, role: p.role, avatar_url: p.avatar_url, mustChangePassword: data.user.app_metadata?.must_change_password === true }
       : null;
   return { supabase, staff };
 });
 
 /** Top of every admin page / action. Redirects to login when not signed in. */
-export async function requireStaff() {
+export async function requireStaff(opts: { allowPasswordChange?: boolean } = {}) {
   const { supabase, staff } = await currentStaff();
   if (!staff) redirect("/admin/login");
+  // First sign-in with a temporary password: only the profile page (to change it) is open.
+  if (staff.mustChangePassword && !opts.allowPasswordChange) redirect("/admin/profile?first=1");
   return { supabase, staff };
 }
 
