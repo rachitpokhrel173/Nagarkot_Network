@@ -58,16 +58,24 @@ export async function Header() {
         </div>
       </div>
 
-      {/* Masthead */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:py-5">
-        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label={`${SITE.name} गृहपृष्ठ`}>
-          <Image src="/logo.png" alt="" width={72} height={72} priority className="h-12 w-12 object-contain sm:h-16 sm:w-16" />
-          <div>
-            <div className="headline text-[1.7rem] leading-none sm:text-[2.2rem]">
+      {/* Masthead: centred, newspaper style */}
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-5 sm:py-7">
+        <Link href="/" className="group flex flex-col items-center text-center" aria-label={`${SITE.name} गृहपृष्ठ`}>
+          <span className="flex items-center gap-3 sm:gap-4">
+            <Image src="/logo.png" alt="" width={88} height={88} priority className="h-12 w-12 object-contain transition-transform group-hover:scale-105 sm:h-[4.5rem] sm:w-[4.5rem]" />
+            <span className="headline text-[1.9rem] leading-none sm:text-[2.9rem]">
               नगरकोट <span className="text-brand">नेटवर्क</span>
-            </div>
-            <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted sm:text-xs">{SITE.nameEn} · {SITE.tagline}</div>
-          </div>
+            </span>
+          </span>
+          <span className="mt-3 flex items-center gap-3 text-muted" aria-hidden>
+            <span className="hidden h-px w-10 bg-line sm:block" />
+            <span className="text-[11px] font-semibold sm:text-xs">
+              <span className="uppercase tracking-[0.22em]">{SITE.nameEn}</span>
+              <span className="mx-2 text-brand">•</span>
+              {SITE.tagline}
+            </span>
+            <span className="hidden h-px w-10 bg-line sm:block" />
+          </span>
         </Link>
         <AdSlot placement="header" className="hidden w-full max-w-[728px] lg:block" />
       </div>
