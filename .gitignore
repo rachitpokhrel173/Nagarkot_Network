@@ -47,3 +47,6 @@ next-env.d.ts
 supabase/.temp/
 node_modules/
 .next/
+
+# Kept locally only (not published on GitHub)
+/README.md
