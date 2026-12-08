@@ -19,7 +19,9 @@ async function counts(supabase: Awaited<ReturnType<typeof requireStaff>>["supaba
 }
 
 export async function AdminShell({ children }: { children: React.ReactNode }) {
-  const { supabase, staff } = await requireStaff();
+  // The frame only needs a signed-in person; each page enforces the temporary-password lock itself
+  // (enforcing it here too would redirect /admin/profile to itself forever).
+  const { supabase, staff } = await requireStaff({ allowPasswordChange: true });
   const badges = await counts(supabase, staff.role);
   const initials = (staff.full_name || staff.email).slice(0, 1).toUpperCase();
   return (
