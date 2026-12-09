@@ -17,9 +17,15 @@ const looksLikeBot = (form: FormData) => Boolean(String(form.get("website") ?? "
 
 export async function subscribe(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
   if (String(form.get("website") ?? "")) return { ok: true, message: "धन्यवाद!" }; // honeypot: let bots think it worked
+  if (!checkFormToken(String(form.get("ft") ?? ""), 1500)) return { ok: false, message: "कृपया पृष्ठ रिफ्रेस गरी फेरि प्रयास गर्नुहोस्।" };
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) {
     return { ok: false, message: "कृपया सही इमेल लेख्नुहोस्।" };
+  }
+  // At most 5 sign-ups per visitor per hour (stops list flooding). Fails open if the limiter is unavailable.
+  if (isServiceRoleConfigured()) {
+    const { data: allowed, error: rlError } = await adminClient().rpc("rate_limit_hit", { p_key: `newsletter:${await visitorHash()}`, p_max: 5, p_window: "1 hour" });
+    if (!rlError && allowed === false) return { ok: false, message: "धेरै पटक प्रयास गरियो। केही समयपछि प्रयास गर्नुहोस्।" };
   }
   const db = publicClient();
   if (!db) return { ok: false, message: "अहिले सम्भव भएन।" };

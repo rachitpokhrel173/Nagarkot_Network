@@ -8,6 +8,7 @@ import { REQUIRED_SCOPES, canPublishTo, type ManagedPage } from "@/lib/facebook/
 import { getActiveConnectionWithToken, markConnection } from "@/lib/facebook/connection";
 import { buildFacebookMessage, getFacebookSettings, publishToFacebook, queueFacebookPublication, type FacebookSettings } from "@/lib/facebook/publish";
 import { isServiceRoleConfigured } from "@/lib/server-env";
+import { firstError, shareOptionsSchema } from "@/lib/validation";
 import { act, logActivity, type ActionResult } from "./util";
 
 function needService(): ActionResult | null {
@@ -107,11 +108,15 @@ export async function testFacebookConnection(): Promise<ActionResult> {
 }
 
 /** Share (or re-queue) an existing live article from the list / Facebook log. */
-export async function shareToFacebook(newsId: number, opts?: { post_type?: "link" | "photo"; message?: string; when?: "now" | "later"; later_at?: string | null }): Promise<ActionResult<{ url?: string }>> {
+export async function shareToFacebook(newsId: number, rawOpts?: { post_type?: "link" | "photo"; message?: string; when?: "now" | "later"; later_at?: string | null }): Promise<ActionResult<{ url?: string }>> {
   return act(async () => {
     const { supabase, staff } = await requirePermission("facebook.publish");
     const missing = needService();
     if (missing) return missing;
+    if (!Number.isSafeInteger(newsId)) return { ok: false, message: "Article not found." };
+    const parsed = shareOptionsSchema.safeParse(rawOpts);
+    if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
+    const opts = parsed.data;
     const { data: n } = await supabase.from("news").select("id,slug,title,excerpt,image_url,status,published_at").eq("id", newsId).maybeSingle();
     if (!n) return { ok: false, message: "Article not found." };
     const settings = await getFacebookSettings();

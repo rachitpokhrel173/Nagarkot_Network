@@ -51,10 +51,16 @@ export async function publishToFacebook(newsId: number): Promise<Result> {
   if (!pub) return { ok: false, message: "No Facebook share was requested for this article." };
   if (pub.status === "published") return { ok: true, message: "Already shared.", postUrl: pub.fb_post_url ?? undefined };
 
+  // Before the claim, a failure may only touch a record that is waiting (pending/failed): it must never
+  // overwrite one that another request is publishing right now. After the claim this request owns it.
+  let claimedByUs = false;
   const fail = async (message: string) => {
-    await db.from("facebook_publications").update({ status: "failed", last_error: message.slice(0, 500) }).eq("id", pub.id);
+    let q = db.from("facebook_publications").update({ status: "failed", last_error: message.slice(0, 500) }).eq("id", pub.id);
+    if (!claimedByUs) q = q.in("status", ["pending", "failed"]);
+    await q;
     return { ok: false, message };
   };
+  if (pub.status === "publishing") return { ok: false, message: "Another request is already sharing this article." };
 
   const { data: n } = await db.from("news").select("id,slug,title,excerpt,image_url,status,published_at").eq("id", newsId).maybeSingle();
   if (!n) return fail("Article not found.");
@@ -75,6 +81,7 @@ export async function publishToFacebook(newsId: number): Promise<Result> {
     .select("id")
     .maybeSingle();
   if (!claimed) return { ok: false, message: "Another request is already sharing this article." };
+  claimedByUs = true;
 
   const link = articleUrl(n);
   const message = pub.message?.trim() || buildFacebookMessage(n, await getFacebookSettings());

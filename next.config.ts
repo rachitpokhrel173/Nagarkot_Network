@@ -1,6 +1,30 @@
 import type { NextConfig } from "next";
 
+// Content Security Policy. Next.js writes small inline bootstrap scripts and the pages are cached
+// (Partial Prerendering), so per-request nonces are not possible: inline scripts stay allowed, but no
+// script can load from another site, and plugins, <base> hijacking, form posts to other sites and
+// framing by other sites are blocked. Article images may come from any https host (editors paste them).
+const isDev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' https:",
+  `connect-src 'self' https://*.supabase.co${isDev ? " ws: http://localhost:*" : ""}`,
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  // (no upgrade-insecure-requests: HSTS already forces https, and it would break `next start` on http://localhost)
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

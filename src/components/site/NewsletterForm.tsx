@@ -1,11 +1,14 @@
 "use client";
 import { useActionState } from "react";
 import { subscribe, type PublicFormState } from "@/app/(site)/actions";
+import { useFormToken } from "./useFormToken";
 
 export function NewsletterForm() {
   const [state, action, pending] = useActionState<PublicFormState, FormData>(subscribe, null);
+  const token = useFormToken();
   return (
     <form action={action} className="space-y-2">
+      <input type="hidden" name="ft" value={token} />
       <div className="flex gap-2">
         <input
           name="email"
@@ -16,7 +19,7 @@ export function NewsletterForm() {
           aria-label="इमेल ठेगाना"
           className="min-w-0 flex-1 rounded-md border border-white/15 bg-white/10 px-3 py-2 text-white placeholder:text-white/40 outline-none focus:border-white/50"
         />
-        <button disabled={pending} className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
+        <button disabled={pending || !token}className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
           {pending ? "…" : "सदस्यता"}
         </button>
       </div>

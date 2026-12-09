@@ -33,7 +33,16 @@ export function metaConfigProblems(): string[] {
   if (!m.configId) missing.push("META_LOGIN_CONFIGURATION_ID");
   if (!m.redirectUri) missing.push("META_REDIRECT_URI");
   if (!serverEnv.tokenKey) missing.push("TOKEN_ENCRYPTION_KEY");
+  else if (!isValidTokenKey(serverEnv.tokenKey)) missing.push("TOKEN_ENCRYPTION_KEY (must be 32 random bytes, base64-encoded: 44 characters)");
   if (!serverEnv.serviceRoleKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (m.redirectUri && !/^https:\/\/[^/]+\/api\/facebook\/callback$/.test(m.redirectUri)) missing.push("META_REDIRECT_URI (must be https://<your-domain>/api/facebook/callback)");
   if (m.graphVersion && !/^v\d+\.\d+$/.test(m.graphVersion)) missing.push("FACEBOOK_GRAPH_API_VERSION (format v24.0)");
   return missing;
+}
+
+/** A usable AES-256 key: valid base64 that decodes to exactly 32 bytes. */
+export function isValidTokenKey(k: string): boolean {
+  const s = k.trim();
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return false;
+  return Buffer.from(s, "base64").length === 32;
 }

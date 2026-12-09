@@ -10,6 +10,8 @@ const withExt = (p) => [p, `${p}.ts`, `${p}.tsx`, path.join(p, "index.ts")].find
 export async function resolve(specifier, context, next) {
   if (specifier === "server-only") return { url: pathToFileURL(path.join(root, "tests/server-only-stub.ts")).href, shortCircuit: true };
   if (specifier === "vitest") return { url: pathToFileURL(path.join(root, "tests/node/vitest-shim.mjs")).href, shortCircuit: true };
+  // next/headers, next/cache…: CommonJS entry files without an "exports" map (Node needs the extension)
+  if (/^next\/[a-z-]+$/.test(specifier)) return next(`${specifier}.js`, context);
   if (specifier.startsWith("@/")) {
     const file = withExt(path.join(root, "src", specifier.slice(2)));
     if (file) return { url: pathToFileURL(file).href, shortCircuit: true };

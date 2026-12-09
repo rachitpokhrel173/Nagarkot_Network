@@ -63,6 +63,16 @@ export const newsInputSchema = z.object({
 });
 export type NewsInput = z.input<typeof newsInputSchema>;
 
+/** "Share to Facebook" from the article list / Facebook log */
+export const shareOptionsSchema = z
+  .object({
+    post_type: z.enum(["link", "photo"]).optional(),
+    message: trimmed(5000).optional(),
+    when: z.enum(["now", "later"]).optional(),
+    later_at: isoDate.nullable().optional(),
+  })
+  .optional();
+
 export const categorySchema = z.object({
   id: z.number().int().positive().optional(),
   name: trimmed(80).min(1, "Name is required."),

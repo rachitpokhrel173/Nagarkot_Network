@@ -13,6 +13,15 @@ const MAX_FILES = 20;
 const ALLOWED = new Set(["jpeg", "png", "webp", "gif", "avif", "heif"]);
 const MAX_WIDTH = 2000;
 
+/** An unparseable Origin (e.g. "null" from a sandboxed frame) counts as foreign. */
+function sameHost(origin: string, url: string): boolean {
+  try {
+    return new URL(origin).host === new URL(url).host;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   const { supabase, staff } = await currentStaff();
   if (!staff) return Response.json({ error: "Please sign in again." }, { status: 401 });
@@ -20,7 +29,7 @@ export async function POST(request: Request) {
   if (!can(staff.role, "media.upload")) return Response.json({ error: "You don't have permission to upload." }, { status: 403 });
   // Same-origin only (CSRF protection for this cookie-authenticated endpoint)
   const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return Response.json({ error: "Bad origin." }, { status: 403 });
+  if (origin && !sameHost(origin, request.url)) return Response.json({ error: "Bad origin." }, { status: 403 });
 
   let form: FormData;
   try {
@@ -41,7 +50,7 @@ export async function POST(request: Request) {
       if (!meta.format || !ALLOWED.has(meta.format)) throw new Error("Only JPEG, PNG, WebP, GIF or AVIF images are allowed.");
 
       const animated = meta.format === "gif" && (meta.pages ?? 1) > 1;
-      const pipeline = sharp(input, { animated }).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true });
+      const pipeline = sharp(input, { animated, limitInputPixels: 80_000_000 }).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true });
       const { data, info } = animated
         ? await pipeline.gif().toBuffer({ resolveWithObject: true })
         : await pipeline.webp({ quality: 82 }).toBuffer({ resolveWithObject: true });

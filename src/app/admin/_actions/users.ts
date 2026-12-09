@@ -1,5 +1,7 @@
 "use server";
+import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
+import { visitorHash } from "@/lib/request";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { requirePermission, requireStaff } from "@/lib/auth";
@@ -16,11 +18,39 @@ import { act, dbMessage, logActivity, type ActionResult } from "./util";
 
 export type FormState = { ok: boolean; message: string } | null;
 
+/**
+ * Brute-force protection for sign-in and password-reset requests. Sign-in runs on this server, so Supabase
+ * sees the host's address rather than the visitor's, and its own per-IP limits cannot tell attackers
+ * apart. This counts attempts per visitor (salted daily IP hash) and per account (hashed email) in the
+ * existing rate_limits table. If the limiter itself is unavailable, sign-in still works (fail open).
+ */
+async function tooManyAttempts(kind: "login" | "reset", email: string): Promise<boolean> {
+  if (!isServiceRoleConfigured()) return false;
+  try {
+    const db = adminClient();
+    const who = await visitorHash();
+    const acct = createHash("sha256").update(email).digest("base64url").slice(0, 32);
+    const [ip, account] = await Promise.all([
+      db.rpc("rate_limit_hit", { p_key: `${kind}:ip:${who}`, p_max: kind === "login" ? 10 : 5, p_window: "15 minutes" }),
+      db.rpc("rate_limit_hit", { p_key: `${kind}:acct:${acct}`, p_max: kind === "login" ? 8 : 3, p_window: "15 minutes" }),
+    ]);
+    if (ip.error || account.error) {
+      console.error(`[${kind}] rate limiter unavailable:`, ip.error?.code ?? account.error?.code);
+      return false;
+    }
+    return ip.data === false || account.data === false;
+  } catch {
+    return false;
+  }
+}
+
 export async function login(_prev: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { ok: false, message: "Enter your email and password." };
+  if (email.length > 254 || password.length > 200) return { ok: false, message: "Email or password is incorrect." };
   if (!isSupabaseConfigured) return { ok: false, message: "Sign-in is not set up yet (Supabase environment variables are missing)." };
+  if (await tooManyAttempts("login", email)) return { ok: false, message: "Too many sign-in attempts. Wait 15 minutes and try again." };
   const supabase = await serverClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
@@ -50,6 +80,8 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: "Enter a valid email." };
   if (!isSupabaseConfigured) return { ok: false, message: "Password reset is not set up yet (Supabase environment variables are missing)." };
+  // Same answer when limited, so the form still can't be used to find accounts.
+  if (await tooManyAttempts("reset", email)) return { ok: true, message: "If this email has an account, a reset link has been sent." };
   const supabase = await serverClient();
   await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/api/auth/callback?next=/admin/profile%23password` });
   return { ok: true, message: "If this email has an account, a reset link has been sent." };

@@ -7,15 +7,54 @@ import { Spinner } from "./ui";
 
 export type UploadResult = { ok: boolean; name: string; error?: string; item?: MediaItem };
 
-/** Uploads through the server (validated + converted there). */
-export async function uploadImages(files: File[], folder = "news"): Promise<UploadResult[]> {
+// The hosting (Vercel) rejects request bodies over 4.5 MB before our code runs, so each image is sent
+// in its own request, and large photos are scaled down in the browser first. The server still decodes,
+// validates and re-encodes every file; this step only makes big phone photos fit.
+const SEND_LIMIT = 4 * 1024 * 1024;
+const CLIENT_MAX_SIDE = 2560;
+
+async function shrinkForUpload(file: File): Promise<File> {
+  if (file.size <= SEND_LIMIT || file.type === "image/gif") return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, CLIENT_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    for (const quality of [0.88, 0.8, 0.7]) {
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+      if (blob && blob.size <= SEND_LIMIT) return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    }
+  } catch {
+    // The browser can't decode this format (e.g. HEIC outside Safari): send it as it is.
+  }
+  return file;
+}
+
+async function uploadOne(file: File, folder: string): Promise<UploadResult> {
+  const ready = await shrinkForUpload(file);
+  if (ready.size > 4.4 * 1024 * 1024) return { ok: false, name: file.name, error: "The image is too large (over 4 MB) and could not be reduced. Save it as a smaller JPEG and try again." };
   const form = new FormData();
   form.set("folder", folder);
-  files.forEach((f) => form.append("files", f));
-  const res = await fetch("/api/admin/media", { method: "POST", body: form });
-  const body = (await res.json().catch(() => null)) as { results?: UploadResult[]; error?: string } | null;
-  if (!res.ok || !body?.results) return files.map((f) => ({ ok: false, name: f.name, error: body?.error ?? `Upload failed (${res.status}).` }));
-  return body.results;
+  form.append("files", ready);
+  try {
+    const res = await fetch("/api/admin/media", { method: "POST", body: form });
+    const body = (await res.json().catch(() => null)) as { results?: UploadResult[]; error?: string } | null;
+    if (res.status === 413) return { ok: false, name: file.name, error: "The image is too large to upload. Save it as a smaller JPEG and try again." };
+    if (!res.ok || !body?.results?.[0]) return { ok: false, name: file.name, error: body?.error ?? `Upload failed (${res.status}).` };
+    return { ...body.results[0], name: file.name };
+  } catch {
+    return { ok: false, name: file.name, error: "Network error. Check the connection and try again." };
+  }
+}
+
+/** Uploads through the server (validated + converted there), one file per request. */
+export async function uploadImages(files: File[], folder = "news"): Promise<UploadResult[]> {
+  const results: UploadResult[] = [];
+  for (const f of files) results.push(await uploadOne(f, folder));
+  return results;
 }
 
 /** Drop zone + file button. */
