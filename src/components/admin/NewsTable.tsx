@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, ExternalLink, Eye, MoreHorizontal, Pencil, Share2, Zap, Star } from "lucide-react";
 import { bulkNews, deleteNews, duplicateNews, setNewsStatus, toggleNewsFlag, type BulkAction } from "@/app/admin/_actions/news";
 import { retryFacebook, shareToFacebook } from "@/app/admin/_actions/facebook";
@@ -160,7 +160,27 @@ export function NewsTable({ rows, perms }: { rows: NewsRow[]; perms: Perms }) {
 }
 
 function RowMenu({ row, perms }: { row: NewsRow; perms: Perms }) {
-  const [open, setOpen] = useState(false);
+  // The table scrolls sideways, which clips anything positioned inside it, so the menu is placed
+  // with `fixed` coordinates taken from the button, opening upwards when there is no room below.
+  const [pos, setPos] = useState<React.CSSProperties | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const open = pos !== null;
+  const setOpen = (v: boolean) => { if (!v) setPos(null); };
+  const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (open) return setPos(null);
+    const r = e.currentTarget.getBoundingClientRect();
+    const right = Math.max(8, window.innerWidth - r.right);
+    setPos(window.innerHeight - r.bottom < 380 && r.top > window.innerHeight - r.bottom
+      ? { right, bottom: window.innerHeight - r.top + 4 }
+      : { right, top: r.bottom + 4 });
+  };
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!(e.target instanceof Node && menuRef.current?.contains(e.target))) setPos(null); };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+  }, [open]);
   const { pending, result, run } = useAction();
   const router = useRouter();
   const live = (row.status === "published" || row.status === "scheduled") && row.published_at && new Date(row.published_at) <= new Date();
@@ -168,13 +188,13 @@ function RowMenu({ row, perms }: { row: NewsRow; perms: Perms }) {
   return (
     <div className="relative flex items-center justify-end gap-1">
       <Link href={`/admin/news/${row.id}`} className="btn-ghost btn-sm" aria-label="Edit"><Pencil className="h-4 w-4" /></Link>
-      <button type="button" className="btn-ghost btn-sm" aria-label="More actions" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="btn-ghost btn-sm" aria-label="More actions" aria-expanded={open} onClick={toggleMenu}>
         {pending ? <Spinner /> : <MoreHorizontal className="h-4 w-4" />}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-9 z-20 w-56 rounded-lg border border-line bg-white p-1.5 text-sm shadow-xl" role="menu">
+          <div ref={menuRef} style={pos} className="fixed z-20 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-line bg-white p-1.5 text-sm shadow-xl" role="menu">
             {live && row.slug ? (
               <a href={newsPath({ slug: row.slug, id: row.id })} target="_blank" rel="noopener" className="menu-item"><ExternalLink className="h-4 w-4" /> View on site</a>
             ) : (

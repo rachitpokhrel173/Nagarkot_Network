@@ -57,7 +57,8 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <div className="min-w-0 flex-1 lg:ml-64">
+      {/* overflow-x-clip: one over-wide element must never make phones zoom the whole panel out */}
+      <div className="min-w-0 flex-1 overflow-x-clip lg:ml-64">
         <div className="flex items-center justify-end gap-3 border-b border-line bg-white px-4 py-2 text-sm lg:hidden">
           <span className="mr-auto truncate text-muted">{staff.full_name} · {ROLE_LABEL[staff.role]}</span>
           <Link href="/" target="_blank" className="text-muted hover:text-ink">View site</Link>

@@ -336,11 +336,11 @@ export function NewsEditor(props: Props) {
               )}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="title_en" className="label">English headline <span className="font-normal text-muted">(optional, used for the URL)</span></label>
                 <input id="title_en" value={form.title_en ?? ""} onChange={(e) => set("title_en", e.target.value)} className="input" maxLength={300} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="slug" className="label">URL slug</label>
                 <input
                   id="slug"
@@ -352,7 +352,7 @@ export function NewsEditor(props: Props) {
                   className="input font-mono text-sm"
                   maxLength={120}
                 />
-                <p className="hint truncate">{SITE_URL.replace(/^https?:\/\//, "")}/news/{slug || "…"}</p>
+                <p className="hint break-all">{SITE_URL.replace(/^https?:\/\//, "")}/news/{slug || "…"}</p>
                 {status === "published" && savedSlug && slug !== savedSlug && <p className="hint text-amber-700">The old address will redirect to the new one.</p>}
               </div>
             </div>
@@ -382,7 +382,7 @@ export function NewsEditor(props: Props) {
                   <li key={`${g.url}-${i}`} className="flex gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={g.url} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />
-                    <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
                       <input value={g.caption ?? ""} placeholder="Caption" aria-label="Caption" className="input" onChange={(e) => set("gallery", form.gallery.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)))} />
                       <input value={g.alt ?? ""} placeholder="Describe the image (alt text)" aria-label="Alt text" className="input" onChange={(e) => set("gallery", form.gallery.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} />
                     </div>
@@ -428,7 +428,7 @@ export function NewsEditor(props: Props) {
         </div>
 
         {/* ───── sidebar ───── */}
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           {/* publish box */}
           <div className="card sticky top-4 z-20 space-y-3 p-5 xl:static">
             <h2 className="font-bold">Publish</h2>

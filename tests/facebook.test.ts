@@ -10,12 +10,16 @@ describe("Facebook caption", () => {
     expect(parts[0]).toBe("🔴 ताजा");
     expect(parts[1]).toBe("शीर्षक");
     expect(parts[2]).toBe("सारांश");
-    expect(msg).toContain("https://nagarkotnetwork.com/news/budget-2083");
+    expect(msg).toContain("https://nagarkotnetwork.com/n/9");
     expect(msg.trim().endsWith(DEFAULT_FB_SETTINGS.hashtags)).toBe(true);
   });
   it("skips empty parts", () => {
     const msg = buildFacebookMessage({ title: "T", excerpt: null, slug: null, id: 4 }, { hashtags: "", intro: "", default_post_type: "link" });
-    expect(msg).toBe("T\n\nपूरा समाचार पढ्नुहोस्:\nhttps://nagarkotnetwork.com/news/4");
+    expect(msg).toBe("T\n\nपूरा समाचार पढ्नुहोस्:\nhttps://nagarkotnetwork.com/n/4");
+  });
+  it("uses the full article URL before the article has an id", () => {
+    const msg = buildFacebookMessage({ title: "T", excerpt: null, slug: "नयाँ-समाचार", id: 0 }, { hashtags: "", intro: "", default_post_type: "link" });
+    expect(msg).toContain("https://nagarkotnetwork.com/news/%E0%A4%A8");
   });
 });
 

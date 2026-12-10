@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/env";
 import { isServiceRoleConfigured } from "@/lib/server-env";
 import { graph, postUrl } from "./graph";
 import { getActiveConnectionWithToken, markConnection } from "./connection";
-import { DEFAULT_FB_SETTINGS, articleUrl, buildFacebookMessage, type FacebookSettings } from "./message";
+import { DEFAULT_FB_SETTINGS, articleUrl, buildFacebookMessage, shortArticleUrl, type FacebookSettings } from "./message";
 
 export { DEFAULT_FB_SETTINGS, articleUrl, buildFacebookMessage, type FacebookSettings };
 
@@ -93,7 +93,7 @@ export async function publishToFacebook(newsId: number): Promise<Result> {
     ? await graph<{ id: string; post_id?: string }>(`${conn.page_id}/photos`, {
         method: "POST",
         token: conn.token,
-        params: { url: String(n.image_url), message: message.includes(link) ? message : `${message}\n\n${link}` },
+        params: { url: String(n.image_url), message: message.includes(link) || message.includes(shortArticleUrl(n)) ? message : `${message}\n\n${shortArticleUrl(n)}` },
       })
     : await graph<{ id: string }>(`${conn.page_id}/feed`, { method: "POST", token: conn.token, params: { message, link } });
 
