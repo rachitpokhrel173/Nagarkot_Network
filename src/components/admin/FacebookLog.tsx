@@ -17,7 +17,7 @@ export function FacebookLog({ rows }: { rows: PubRow[] }) {
     <div className="space-y-3">
       <Notice result={result} />
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table min-w-[640px]">
           <thead><tr><th>Article</th><th>Status</th><th>Type</th><th>Time</th><th className="text-right">Attempts</th><th /></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={6} className="!py-10 text-center text-muted">No Facebook shares yet.</td></tr>}

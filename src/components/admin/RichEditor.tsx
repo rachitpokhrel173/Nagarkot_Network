@@ -18,6 +18,13 @@ export type EditorStats = { words: number; characters: number };
 
 /** Article body editor. Output is HTML; the server sanitises it again before saving. */
 export function RichEditor({ initialHtml, onChange, onStats }: { initialHtml: string; onChange: (html: string) => void; onStats?: (s: EditorStats) => void }) {
+  // Counted when the editor is ready and after every change. (Reading the counter through useEditorState
+  // gave 0 for an opened article until the first keystroke, which kept "Update article" disabled.)
+  const [stats, setStats] = useState<EditorStats>({ words: 0, characters: 0 });
+  const measure = (e: Editor) => {
+    const cc = e.storage.characterCount as { words: () => number; characters: () => number };
+    setStats({ words: cc.words(), characters: cc.characters() });
+  };
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -38,19 +45,19 @@ export function RichEditor({ initialHtml, onChange, onStats }: { initialHtml: st
     editorProps: {
       attributes: { class: "article-body min-h-[420px] px-5 py-4 focus:outline-none", "aria-label": "Article body", role: "textbox", "aria-multiline": "true" },
     },
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onCreate: ({ editor }) => measure(editor),
+    onUpdate: ({ editor }) => {
+      onChange(editor.getHTML());
+      measure(editor);
+    },
   });
 
-  const stats = useEditorState({
-    editor,
-    selector: ({ editor }) => (editor ? { words: editor.storage.characterCount.words() as number, characters: editor.storage.characterCount.characters() as number } : { words: 0, characters: 0 }),
-  });
   useEffect(() => {
-    if (stats) onStats?.(stats);
+    onStats?.(stats);
   }, [stats, onStats]);
 
   return (
-    <div className="editor-content overflow-hidden rounded-lg border border-line bg-white focus-within:border-ink-2">
+    <div className="editor-content overflow-clip rounded-lg border border-line bg-white focus-within:border-ink-2">
       {editor ? <Toolbar editor={editor} /> : <div className="h-11 border-b border-line bg-surface" />}
       <EditorContent editor={editor} />
       <div className="flex justify-end gap-4 border-t border-line bg-surface/60 px-4 py-1.5 text-xs tabular-nums text-muted">
@@ -99,7 +106,9 @@ function Toolbar({ editor }: { editor: Editor }) {
   const i = "h-4 w-4";
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-line bg-surface px-2 py-1.5" role="toolbar" aria-label="Formatting">
+    // Sticks under the phone top bar (h-14) while writing; on phones the buttons are one row that swipes sideways.
+    <div className="sticky top-14 z-20 border-b border-line bg-surface lg:top-0">
+      <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto px-2 py-1.5 sm:flex-wrap" role="toolbar" aria-label="Formatting">
       <ToolButton label="Heading" on={s.h2} onClick={() => c().toggleHeading({ level: 2 }).run()}><Heading2 className={i} /></ToolButton>
       <ToolButton label="Subheading" on={s.h3} onClick={() => c().toggleHeading({ level: 3 }).run()}><Heading3 className={i} /></ToolButton>
       <Sep />
@@ -123,7 +132,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolButton label="Insert YouTube video" onClick={() => openAsk("video")}><YoutubeIcon className={i} /></ToolButton>
       <ToolButton label="Insert table" on={s.table} onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className={i} /></ToolButton>
       {s.table && (
-        <span className="ml-1 flex items-center gap-1 text-xs">
+        <span className="ml-1 flex shrink-0 items-center gap-1 text-xs">
           <button type="button" className="btn btn-sm" onClick={() => c().addRowAfter().run()}>+ Row</button>
           <button type="button" className="btn btn-sm" onClick={() => c().addColumnAfter().run()}>+ Column</button>
           <button type="button" className="btn btn-sm" onClick={() => c().deleteRow().run()}>− Row</button>
@@ -135,8 +144,9 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolButton label="Clear formatting" onClick={() => c().unsetAllMarks().clearNodes().run()}><RemoveFormatting className={i} /></ToolButton>
       <ToolButton label="Undo (Ctrl+Z)" disabled={!s.undo} onClick={() => c().undo().run()}><Undo2 className={i} /></ToolButton>
       <ToolButton label="Redo (Ctrl+Shift+Z)" disabled={!s.redo} onClick={() => c().redo().run()}><Redo2 className={i} /></ToolButton>
+      </div>
       {ask && (
-        <div className="flex w-full flex-wrap items-center gap-2 border-t border-line pt-1.5 mt-1">
+        <div className="flex w-full flex-wrap items-center gap-2 border-t border-line px-2 py-1.5">
           <input
             autoFocus
             value={value}
@@ -147,7 +157,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             }}
             placeholder={ask === "link" ? "https://… (leave empty to remove the link)" : "https://www.youtube.com/watch?v=…"}
             aria-label={ask === "link" ? "Link address" : "YouTube address"}
-            className="input h-8 min-w-[240px] flex-1 py-1 text-sm"
+            className="input h-10 min-w-0 flex-1 basis-full py-1 text-sm sm:h-8 sm:basis-auto sm:min-w-[240px]"
           />
           <button type="button" className="btn-primary btn-sm" onClick={submitAsk}>{ask === "link" ? "Apply link" : "Insert video"}</button>
           <button type="button" className="btn-ghost btn-sm" onClick={() => setAsk(null)}>Cancel</button>
@@ -174,7 +184,7 @@ function ToolButton({ on, label, onClick, children, disabled }: { on?: boolean; 
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`grid h-8 w-8 place-items-center rounded transition disabled:opacity-30 ${on ? "bg-ink text-white" : "text-ink-2 hover:bg-white"}`}
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded transition lg:h-8 lg:w-8 disabled:opacity-30 ${on ? "bg-ink text-white" : "text-ink-2 hover:bg-white"}`}
     >
       {children}
     </button>
@@ -182,5 +192,5 @@ function ToolButton({ on, label, onClick, children, disabled }: { on?: boolean; 
 }
 
 function Sep() {
-  return <span className="mx-1 h-5 w-px bg-line" />;
+  return <span className="mx-1 h-5 w-px shrink-0 bg-line" />;
 }

@@ -33,16 +33,8 @@ export function HeaderControls({ categories, pages }: { categories: Cat[]; pages
       setSearch(false);
       setMenu(false);
     };
-    const openSearch = () => setSearch(true);
-    const openMenu = () => setMenu(true);
     document.addEventListener("nn-close", close);
-    document.addEventListener("nn-open-search", openSearch);
-    document.addEventListener("nn-open-menu", openMenu);
-    return () => {
-      document.removeEventListener("nn-close", close);
-      document.removeEventListener("nn-open-search", openSearch);
-      document.removeEventListener("nn-open-menu", openMenu);
-    };
+    return () => document.removeEventListener("nn-close", close);
   }, []);
   // close on navigation
   const [lastPath, setLastPath] = useState(path);

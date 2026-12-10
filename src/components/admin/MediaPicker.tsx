@@ -89,8 +89,8 @@ export function UploadZone({ onUploaded, folder, multiple = true, compact = fals
         ) : (
           <>
             <Upload className="h-5 w-5 text-muted" />
-            <span className="text-muted">Drag images here, or</span>
-            <button type="button" className="btn btn-sm" onClick={() => input.current?.click()}>Choose file{multiple ? "s" : ""}</button>
+            <span className="hidden text-muted sm:inline">Drag images here, or</span>
+            <button type="button" className="btn" onClick={() => input.current?.click()}>Choose {multiple ? "photos" : "a photo"}</button>
             <span className="text-xs text-muted">JPEG, PNG, WebP, GIF, AVIF · up to 10 MB · converted to WebP, location data removed</span>
           </>
         )}
@@ -147,16 +147,16 @@ export function MediaPicker({ open, onClose, onSelect, title = "Choose an image"
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-3" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[92dvh] w-full max-w-4xl flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[90vh] sm:rounded-xl sm:pb-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-line py-2 pl-5 pr-2 sm:py-3 sm:pr-3">
           <h2 className="font-bold">{title}</h2>
-          <button type="button" onClick={onClose} className="btn-ghost btn-sm" aria-label="Close"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} className="btn-ghost h-11 w-11 !p-0 sm:h-auto sm:w-auto sm:!px-2 sm:!py-1.5" aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
-        <div className="space-y-4 overflow-y-auto p-5">
+        <div className="space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <UploadZone compact multiple={false} onUploaded={(m) => m[0] && pick(m[0])} />
           <div className="flex flex-wrap gap-2">
-            <label className="relative min-w-[200px] flex-1">
+            <label className="relative min-w-0 flex-1 sm:min-w-[200px]">
               <span className="sr-only">Search media</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by file name, alt text or caption…" className="input pl-9" />
@@ -182,7 +182,7 @@ export function MediaPicker({ open, onClose, onSelect, title = "Choose an image"
           <details className="text-sm">
             <summary className="cursor-pointer text-xs font-semibold text-muted">Use an image address instead</summary>
             <div className="mt-2 flex gap-2">
-              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="input" />
+              <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="input" />
               <button
                 type="button"
                 className="btn"

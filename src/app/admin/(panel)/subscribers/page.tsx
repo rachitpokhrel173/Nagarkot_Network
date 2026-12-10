@@ -64,7 +64,7 @@ async function Subscribers({ page, q }: { page: number; q: string }) {
         <button className="btn">Search</button>
       </form>
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table min-w-[640px]">
           <thead><tr><th>Email</th><th>Subscribed</th><th>Status</th><th /></tr></thead>
           <tbody>
             {(data ?? []).length === 0 && <tr><td colSpan={4} className="!py-10 text-center text-muted">No subscribers{term ? " match" : " yet"}.</td></tr>}

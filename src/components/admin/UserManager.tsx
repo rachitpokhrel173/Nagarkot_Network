@@ -30,7 +30,7 @@ export function UserManager({ rows, meId, assignable, roleLabels, orphans, servi
       {adding && <NewUserForm assignable={assignable} roleLabels={roleLabels} onDone={() => setAdding(false)} />}
 
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table min-w-[640px]">
           <thead><tr><th>Name</th><th>Role</th><th>Last sign-in</th><th>Team page</th><th>Status</th><th /></tr></thead>
           <tbody>
             {rows.map((u) => {

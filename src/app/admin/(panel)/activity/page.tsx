@@ -32,7 +32,7 @@ async function Activity({ page, type }: { page: number; type: string }) {
         {TYPES.map((t) => <Link key={t} href={`/admin/activity?type=${t}`} className={type === t ? "btn-primary btn-sm" : "btn btn-sm"}>{t}</Link>)}
       </div>
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table min-w-[640px]">
           <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
           <tbody>
             {(data ?? []).length === 0 && <tr><td colSpan={4} className="!py-10 text-center text-muted">No activity recorded yet.</td></tr>}

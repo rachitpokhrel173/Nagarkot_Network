@@ -271,9 +271,28 @@ export function NewsEditor(props: Props) {
   const scheduledFuture = schedule && new Date(`${schedule}:00${NPT}`) > new Date();
   const missingForPublish = [!form.title.trim() && "headline", stats.words < 3 && "article text", !form.category_id && "category"].filter(Boolean) as string[];
 
+  /** Phone action bar: jump to whatever still blocks publishing. */
+  const goTo = (what: string) => {
+    const el = what === "article text" ? document.querySelector<HTMLElement>(".ProseMirror") : document.getElementById(what === "headline" ? "title" : what);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.focus({ preventScroll: true });
+  };
+  const onSite = status === "published" || status === "scheduled";
+  const primary = perms.publish
+    ? {
+        label: scheduledFuture ? (status === "scheduled" ? "Update schedule" : "Schedule") : status === "published" ? "Update" : "Publish",
+        disabled: saving || conflict || missingForPublish.length > 0,
+        run: () => save(scheduledFuture ? "scheduled" : "published"),
+      }
+    : {
+        label: status === "pending_review" ? "Update submission" : "Submit for review",
+        disabled: saving || conflict || lockedForWriter || missingForPublish.length > 0,
+        run: () => save("pending_review"),
+      };
+
   // ─────────── render ───────────
   return (
-    <div className="pb-24">
+    <div className="pb-44 xl:pb-24">
       {/* header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -430,7 +449,7 @@ export function NewsEditor(props: Props) {
         {/* ───── sidebar ───── */}
         <aside className="min-w-0 space-y-5">
           {/* publish box */}
-          <div className="card sticky top-4 z-20 space-y-3 p-5 xl:static">
+          <div id="publish-box" className="card scroll-mt-20 space-y-3 p-5">
             <h2 className="font-bold">Publish</h2>
             {perms.publish && (
               <div>
@@ -607,6 +626,54 @@ export function NewsEditor(props: Props) {
           }
         }}
       />
+
+      {/* ───── phone / tablet action bar: Save and Publish always one tap away ───── */}
+      <div className="editor-action-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-3 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2 shadow-[0_-4px_16px_rgb(15_27_45/0.06)] backdrop-blur lg:left-64 xl:hidden">
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-1.5 min-h-5 truncate text-xs" aria-live="polite">
+            {conflict ? (
+              <span className="font-semibold text-red-700">Someone else saved this article. Reload before saving.</span>
+            ) : result?.message ? (
+              <span className={result.ok ? "text-emerald-700" : "font-semibold text-red-700"}>{result.message}</span>
+            ) : missingForPublish.length > 0 && (perms.publish || !lockedForWriter) ? (
+              <span className="text-muted">
+                Add before publishing:{" "}
+                {missingForPublish.map((m, i) => (
+                  <span key={m}>
+                    {i > 0 && ", "}
+                    <button type="button" className="font-semibold text-brand underline underline-offset-2" onClick={() => goTo(m)}>{m}</button>
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="text-muted">
+                <span className={`badge mr-1.5 ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
+                {autosavedAt ? `Autosaved ${autosavedAt} · ` : ""}{stats.words.toLocaleString("en-IN")} words
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {onSite && perms.publish ? (
+              <button type="button" className="btn flex-1" onClick={() => document.getElementById("publish-box")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                More options
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn flex-1"
+                disabled={saving || conflict || (!perms.publish && lockedForWriter) || !form.title.trim()}
+                onClick={() => save(perms.publish && status === "approved" ? "approved" : "draft")}
+              >
+                {perms.publish && status === "approved" ? "Save" : "Save draft"}
+              </button>
+            )}
+            <button type="button" className="btn-brand flex-[1.4]" disabled={primary.disabled} onClick={primary.run}>
+              {saving ? <Spinner /> : null}
+              {primary.label}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

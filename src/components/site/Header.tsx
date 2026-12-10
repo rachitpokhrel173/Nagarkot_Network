@@ -11,7 +11,6 @@ import { HeaderControls, HeaderControlsFallback } from "./HeaderControls";
 import { AdSlot } from "./AdSlot";
 import { SocialLinks } from "./SocialLinks";
 import { NavLinkList, NavLinks } from "./NavLinks";
-import { MastheadMenuButton, MastheadSearchButton } from "./MastheadButtons";
 
 export const INFO_PAGES = [
   { href: "/about", label: "हाम्रो बारेमा" },
@@ -60,11 +59,10 @@ export async function Header() {
   const navItems = [{ href: "/", label: "गृहपृष्ठ" }, ...categories.map((c) => ({ href: categoryPath(c.slug), label: c.name }))];
   return (
     <header>
-      {/* Masthead: menu + date | logo card hanging from the red top edge | search + social */}
+      {/* Masthead: date | logo card hanging from the red top edge | social. Search and menu live in the blue bar below. */}
       <div className="border-t-4 border-brand bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2 self-center sm:gap-3">
-            <MastheadMenuButton />
             <div className="hidden min-w-0 flex-col gap-0.5 text-sm sm:flex">
               <TodayDate strong="font-semibold text-ink-2" soft="text-muted" />
               <Suspense fallback={null}>
@@ -92,7 +90,6 @@ export async function Header() {
               iconClass="h-4 w-4"
               linkClass="grid h-9 w-9 place-items-center rounded-full border border-line text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white"
             />
-            <MastheadSearchButton />
           </div>
         </div>
         <div className="h-3 sm:h-4" />

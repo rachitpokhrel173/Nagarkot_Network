@@ -77,7 +77,10 @@ body {
 .zoom img { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .group:hover .zoom img { transform: scale(1.04); }
 
-/* ── Admin UI primitives ── */
+/* ── Admin UI primitives ──
+   In the components layer so utilities on the same element (pl-9, w-auto, text-sm, text-red-700…) win,
+   as the markup intends. Unlayered, these rules silently beat every Tailwind utility. */
+@layer components {
 .input {
   width: 100%; border: 1px solid #d5d9e0; border-radius: 0.5rem; background: #fff; color: var(--color-ink);
   padding: 0.55rem 0.75rem; outline: none; font-size: 0.93rem; line-height: 1.5; transition: border-color .15s, box-shadow .15s;
@@ -114,6 +117,22 @@ select.input { padding-right: 2rem; }
 .table td { padding: .7rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 
+/* Phones and tablets: 16px fields (smaller makes iOS zoom in on focus) and finger-sized buttons */
+@media (max-width: 1023px) {
+  .input { font-size: 1rem; }
+  .btn-primary, .btn-brand, .btn, .btn-danger, .btn-ghost { min-height: 2.6rem; }
+  .btn-sm { min-height: 2.25rem; padding-left: .7rem; padding-right: .7rem; }
+  .menu-item { padding: .7rem .75rem; font-size: .92rem; }
+}
+}
+
+/* Admin on phones: small-text fields still get 16px, checkboxes are easy to hit */
+@media (max-width: 1023px) {
+  .admin-ui :is(input, select, textarea):is(.text-sm, .text-xs) { font-size: 1rem; }
+  .admin-ui input[type="checkbox"]:not(.sr-only) { width: 1.15rem; height: 1.15rem; }
+}
+.admin-ui input[type="checkbox"] { accent-color: var(--color-ink); }
+
 /* ── Rich text editor (admin) ── */
 .editor-content .ProseMirror { min-height: 420px; outline: none; padding: 1.25rem 1.4rem; }
 .editor-content .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #9aa3b0; float: left; height: 0; pointer-events: none; }
@@ -127,3 +146,6 @@ select.input { padding-right: 2rem; }
 /* Footer column heading: white title with a short red rule */
 .footer-head { position: relative; margin-bottom: 1rem; padding-bottom: .6rem; font-weight: 700; font-size: 1.05rem; color: #fff; }
 .footer-head::after { content: ""; position: absolute; left: 0; bottom: 0; width: 2.25rem; height: 3px; border-radius: 2px; background: var(--color-brand); }
+
+/* The article editor has its own bottom action bar on phones; the quick tab bar steps aside for it */
+.admin-ui:has(.editor-action-bar) .admin-tabbar { display: none; }

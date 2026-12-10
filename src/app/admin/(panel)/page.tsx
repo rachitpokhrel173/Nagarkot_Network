@@ -140,7 +140,7 @@ async function Dashboard({ denied }: { denied: boolean }) {
           <div className="overflow-x-auto">
             <table className="table">
               <thead>
-                <tr><th>Headline</th><th>Status</th><th className="text-right">Views</th><th>Updated</th></tr>
+                <tr><th>Headline</th><th>Status</th><th className="hidden text-right sm:table-cell">Views</th><th className="hidden sm:table-cell">Updated</th></tr>
               </thead>
               <tbody>
                 {recent.length === 0 && <EmptyRow colSpan={4}>No articles yet. <Link href="/admin/news/new" className="font-semibold text-ink underline">Write the first one</Link>.</EmptyRow>}
@@ -158,8 +158,8 @@ async function Dashboard({ denied }: { denied: boolean }) {
                           {fb && <FbBadge status={fb.status} url={fb.fb_post_url} error={fb.last_error} />}
                         </div>
                       </td>
-                      <td className="text-right tabular-nums">{fmtNum(r.views)}</td>
-                      <td className="whitespace-nowrap text-xs text-muted">{fmtDate(r.updated_at)}</td>
+                      <td className="hidden text-right tabular-nums sm:table-cell">{fmtNum(r.views)}</td>
+                      <td className="hidden whitespace-nowrap text-xs text-muted sm:table-cell">{fmtDate(r.updated_at)}</td>
                     </tr>
                   );
                 })}

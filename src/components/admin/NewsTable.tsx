@@ -63,36 +63,81 @@ export function NewsTable({ rows, perms }: { rows: NewsRow[]; perms: Perms }) {
     { value: "delete", label: "Delete permanently", show: perms.delete },
   ];
 
+  const selectAll = () => setSelected(allOn ? new Set() : new Set(rows.map((r) => r.id)));
+  const editHref = (r: NewsRow) => `/admin/news/${r.id}`;
+  const when = (r: NewsRow) => (r.status === "published" || r.status === "scheduled" ? fmt(r.published_at) : `Updated ${fmt(r.updated_at)}`);
+
   return (
     <div className="space-y-3">
       <Notice result={result} />
       {canBulk && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
-          <strong>{selected.size} selected</strong>
-          <select className="input h-9 w-auto py-1" value={bulk} onChange={(e) => setBulk(e.target.value as BulkAction)} aria-label="Bulk action">
+        <div className="sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm shadow-lg lg:static lg:rounded-lg lg:py-2 lg:shadow-none">
+          <strong className="whitespace-nowrap">{selected.size} selected</strong>
+          <select className="input h-10 min-w-0 flex-1 py-1 sm:w-auto sm:flex-none lg:h-9" value={bulk} onChange={(e) => setBulk(e.target.value as BulkAction)} aria-label="Bulk action">
             <option value="">Choose action…</option>
             {bulkOptions.filter((o) => o.show).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          {bulk === "delete" ? (
-            <ConfirmButton question={`Delete ${selected.size} article(s) forever?`} onConfirm={() => run(() => bulkNews([...selected], "delete"), { onOk: () => setSelected(new Set()) })}>
-              Apply
-            </ConfirmButton>
-          ) : (
-            <button type="button" className="btn btn-sm" disabled={!bulk || pending} onClick={() => bulk && run(() => bulkNews([...selected], bulk), { onOk: () => setSelected(new Set()) })}>
-              {pending ? <Spinner /> : "Apply"}
-            </button>
-          )}
-          <button type="button" className="btn-ghost btn-sm" onClick={() => setSelected(new Set())}>Clear</button>
+          <div className="flex items-center gap-2">
+            {bulk === "delete" ? (
+              <ConfirmButton question={`Delete ${selected.size} article(s) forever?`} onConfirm={() => run(() => bulkNews([...selected], "delete"), { onOk: () => setSelected(new Set()) })}>
+                Apply
+              </ConfirmButton>
+            ) : (
+              <button type="button" className="btn btn-sm" disabled={!bulk || pending} onClick={() => bulk && run(() => bulkNews([...selected], bulk), { onOk: () => setSelected(new Set()) })}>
+                {pending ? <Spinner /> : "Apply"}
+              </button>
+            )}
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setSelected(new Set())}>Clear</button>
+          </div>
         </div>
       )}
 
-      <div className="card overflow-x-auto">
+      {/* phones and tablets: one card per article */}
+      <div className="card overflow-hidden lg:hidden">
+        {canBulk && rows.length > 0 && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line bg-[#fafbfc] px-4 text-xs font-bold uppercase tracking-wide text-muted">
+            <input type="checkbox" checked={allOn} onChange={selectAll} />
+            Select all
+          </label>
+        )}
+        {rows.length === 0 && <p className="px-4 py-14 text-center text-sm text-muted">No articles match these filters.</p>}
+        <ul className="divide-y divide-line">
+          {rows.map((r) => (
+            <li key={r.id} className={`flex gap-3 px-4 py-3.5 ${selected.has(r.id) ? "bg-brand-soft/50" : ""}`}>
+              {canBulk && (
+                <label className="-my-2 -ml-2 flex shrink-0 cursor-pointer items-start py-2 pl-2 pr-1 pt-3">
+                  <input type="checkbox" aria-label={`Select ${r.title}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+                </label>
+              )}
+              <Link href={editHref(r)} className="shrink-0" tabIndex={-1} aria-hidden="true">
+                <Thumb src={r.image_url} className="h-16 w-20 rounded-lg" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <Link href={editHref(r)} className="line-clamp-3 font-[family-name:var(--font-head)] text-[0.98rem] font-semibold leading-snug text-ink active:text-brand">{r.title}</Link>
+                <Meta r={r} />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  <StatusBadges r={r} />
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-xs text-muted">
+                    <span className="tabular-nums">{r.views.toLocaleString("en-IN")}</span> views · {when(r)}
+                  </span>
+                  <RowMenu row={r} perms={perms} compact />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* desktop: table */}
+      <div className="card hidden overflow-x-auto lg:block">
         <table className="table">
           <thead>
             <tr>
               {canBulk && (
                 <th className="w-8">
-                  <input type="checkbox" aria-label="Select all" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(rows.map((r) => r.id)))} />
+                  <input type="checkbox" aria-label="Select all" checked={allOn} onChange={selectAll} />
                 </th>
               )}
               <th className="w-16"><span className="sr-only">Image</span></th>
@@ -112,37 +157,14 @@ export function NewsTable({ rows, perms }: { rows: NewsRow[]; perms: Perms }) {
                 {canBulk && (
                   <td><input type="checkbox" aria-label={`Select ${r.title}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
                 )}
-                <td>
-                  {r.image_url ? (
-                    // Thumbnails come from many hosts (legacy posts); a plain img avoids optimiser config per host.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.image_url} alt="" loading="lazy" className="h-10 w-14 rounded object-cover" />
-                  ) : (
-                    <span className="block h-10 w-14 rounded bg-surface" />
-                  )}
-                </td>
+                <td><Thumb src={r.image_url} className="h-10 w-14 rounded" /></td>
                 <td className="min-w-[260px] max-w-xl">
-                  <Link href={`/admin/news/${r.id}`} className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">{r.title}</Link>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                    {r.category && <span>{r.category.name}</span>}
-                    {r.author_name && <span>· {r.author_name}</span>}
-                    {r.source === "facebook" && <span className="badge bg-slate-100 text-slate-600">from Facebook</span>}
-                    {r.is_breaking && <span className="badge bg-red-100 text-red-700"><Zap className="h-3 w-3" /> Breaking</span>}
-                    {r.is_featured && <span className="badge bg-amber-100 text-amber-800"><Star className="h-3 w-3" /> Featured</span>}
-                  </div>
+                  <Link href={editHref(r)} className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">{r.title}</Link>
+                  <Meta r={r} />
                 </td>
                 <td>
                   <div className="flex flex-col items-start gap-1">
-                    <span className={`badge ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
-                    {r.fb ? (
-                      r.fb.fb_post_url ? (
-                        <a href={r.fb.fb_post_url} target="_blank" rel="noopener noreferrer" className={`badge ${FB[r.fb.status]?.[1]}`}>FB: {FB[r.fb.status]?.[0]} ↗</a>
-                      ) : (
-                        <span title={r.fb.last_error ?? undefined} className={`badge ${FB[r.fb.status]?.[1] ?? ""}`}>FB: {FB[r.fb.status]?.[0] ?? r.fb.status}</span>
-                      )
-                    ) : (
-                      r.status === "published" && <span className="badge bg-slate-100 text-slate-500">FB: Not shared</span>
-                    )}
+                    <StatusBadges r={r} />
                   </div>
                 </td>
                 <td className="text-right tabular-nums">{r.views.toLocaleString("en-IN")}</td>
@@ -159,7 +181,43 @@ export function NewsTable({ rows, perms }: { rows: NewsRow[]; perms: Perms }) {
   );
 }
 
-function RowMenu({ row, perms }: { row: NewsRow; perms: Perms }) {
+function Thumb({ src, className }: { src: string | null; className: string }) {
+  // Thumbnails come from many hosts (legacy posts); a plain img avoids optimiser config per host.
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="" loading="lazy" className={`${className} bg-surface object-cover`} /> : <span className={`${className} block bg-surface`} />;
+}
+
+function Meta({ r }: { r: NewsRow }) {
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      {r.category && <span>{r.category.name}</span>}
+      {r.author_name && <span>· {r.author_name}</span>}
+      {r.source === "facebook" && <span className="badge bg-slate-100 text-slate-600">from Facebook</span>}
+      {r.is_breaking && <span className="badge bg-red-100 text-red-700"><Zap className="h-3 w-3" /> Breaking</span>}
+      {r.is_featured && <span className="badge bg-amber-100 text-amber-800"><Star className="h-3 w-3" /> Featured</span>}
+    </div>
+  );
+}
+
+function StatusBadges({ r }: { r: NewsRow }) {
+  return (
+    <>
+      <span className={`badge ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
+      {r.fb ? (
+        r.fb.fb_post_url ? (
+          <a href={r.fb.fb_post_url} target="_blank" rel="noopener noreferrer" className={`badge ${FB[r.fb.status]?.[1]}`}>FB: {FB[r.fb.status]?.[0]} ↗</a>
+        ) : (
+          <span title={r.fb.last_error ?? undefined} className={`badge ${FB[r.fb.status]?.[1] ?? ""}`}>FB: {FB[r.fb.status]?.[0] ?? r.fb.status}</span>
+        )
+      ) : (
+        r.status === "published" && <span className="badge bg-slate-100 text-slate-500">FB: Not shared</span>
+      )}
+    </>
+  );
+}
+
+/** compact: phone cards, where tapping the headline already opens the editor, so no separate pencil. */
+function RowMenu({ row, perms, compact = false }: { row: NewsRow; perms: Perms; compact?: boolean }) {
   // The table scrolls sideways, which clips anything positioned inside it, so the menu is placed
   // with `fixed` coordinates taken from the button, opening upwards when there is no room below.
   const [pos, setPos] = useState<React.CSSProperties | null>(null);
@@ -187,14 +245,15 @@ function RowMenu({ row, perms }: { row: NewsRow; perms: Perms }) {
 
   return (
     <div className="relative flex items-center justify-end gap-1">
-      <Link href={`/admin/news/${row.id}`} className="btn-ghost btn-sm" aria-label="Edit"><Pencil className="h-4 w-4" /></Link>
+      {!compact && <Link href={`/admin/news/${row.id}`} className="btn-ghost btn-sm" aria-label="Edit"><Pencil className="h-4 w-4" /></Link>}
       <button type="button" className="btn-ghost btn-sm" aria-label="More actions" aria-expanded={open} onClick={toggleMenu}>
         {pending ? <Spinner /> : <MoreHorizontal className="h-4 w-4" />}
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div ref={menuRef} style={pos} className="fixed z-20 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-line bg-white p-1.5 text-sm shadow-xl" role="menu">
+          <div className="fixed inset-0 z-50" onClick={() => setOpen(false)} />
+          <div ref={menuRef} style={pos} className="fixed z-[60] max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-line bg-white p-1.5 text-sm shadow-xl" role="menu">
+            {compact && <Link href={`/admin/news/${row.id}`} className="menu-item"><Pencil className="h-4 w-4" /> Edit article</Link>}
             {live && row.slug ? (
               <a href={newsPath({ slug: row.slug, id: row.id })} target="_blank" rel="noopener" className="menu-item"><ExternalLink className="h-4 w-4" /> View on site</a>
             ) : (
@@ -236,7 +295,7 @@ function RowMenu({ row, perms }: { row: NewsRow; perms: Perms }) {
         </>
       )}
       {result && !result.ok && (
-        <div className="absolute right-0 top-9 z-30 w-72"><Notice result={result} /></div>
+        <div className="fixed inset-x-4 bottom-20 z-[60] shadow-lg lg:absolute lg:inset-x-auto lg:bottom-auto lg:right-0 lg:top-10 lg:z-30 lg:w-72 lg:shadow-none"><Notice result={result} sticky /></div>
       )}
     </div>
   );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Mail, Phone } from "lucide-react";
 import { SITE, SITE_URL } from "@/lib/env";
-import { toNepaliDigits } from "@/lib/format";
 import { ContactForm } from "@/components/site/ContactForm";
 import { FacebookIcon, WhatsAppIcon } from "@/components/site/BrandIcons";
 
@@ -14,8 +13,8 @@ export const metadata: Metadata = {
 export default function Contact() {
   const items = [
     { href: `mailto:${SITE.email}`, label: "इमेल", value: SITE.email, Icon: Mail },
-    { href: `tel:+977${SITE.phone}`, label: "फोन", value: toNepaliDigits(SITE.phone), Icon: Phone },
-    { href: SITE.whatsapp, label: "WhatsApp", value: toNepaliDigits(SITE.phone), Icon: WhatsAppIcon },
+    { href: `tel:+977${SITE.phone}`, label: "फोन", value: SITE.phone, Icon: Phone },
+    { href: SITE.whatsapp, label: "WhatsApp", value: SITE.phone, Icon: WhatsAppIcon },
     { href: SITE.facebook, label: "Facebook", value: SITE.nameEn, Icon: FacebookIcon },
   ];
   return (

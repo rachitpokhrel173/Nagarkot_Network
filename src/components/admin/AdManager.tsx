@@ -45,7 +45,7 @@ export function AdManager({ rows, now }: { rows: AdRow[]; now: number }) {
           <Plus className="h-4 w-4" /> New advertisement
         </button>
         <div className="card overflow-x-auto">
-          <table className="table">
+          <table className="table min-w-[640px]">
             <thead><tr><th>Ad</th><th>Position</th><th>Status</th><th className="text-right">Views</th><th className="text-right">Clicks</th><th className="text-right">CTR</th><th /></tr></thead>
             <tbody>
               {rows.length === 0 && <tr><td colSpan={7} className="!py-10 text-center text-muted">No advertisements yet.</td></tr>}

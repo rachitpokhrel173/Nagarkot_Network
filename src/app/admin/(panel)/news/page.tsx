@@ -83,14 +83,14 @@ async function NewsList({ f }: { f: Filter }) {
       <FilterTabs tabs={tabs} active={f.status} />
       <form action="/admin/news" className="mb-4 flex flex-wrap gap-2">
         {f.status !== "all" && <input type="hidden" name="status" value={f.status} />}
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[220px]">
           <span className="sr-only">Search headline or author</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input name="q" defaultValue={f.q} placeholder="Search headline or author…" className="input pl-9" />
         </label>
-        <label>
+        <label className="min-w-0 flex-1 sm:flex-none">
           <span className="sr-only">Category</span>
-          <select name="cat" defaultValue={f.cat} className="input w-auto">
+          <select name="cat" defaultValue={f.cat} className="input w-full sm:w-auto">
             <option value="">All categories</option>
             {(cats ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
