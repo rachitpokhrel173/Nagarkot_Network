@@ -1,5 +1,6 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
+import { withPhotoCopies } from "@/lib/photo";
 
 // Article HTML from the rich-text editor is sanitised on save AND on render, so a compromised
 // account or a direct database write cannot inject scripts into the public site.
@@ -50,7 +51,7 @@ export const escapeHtml = (s: string) =>
 
 /** Article body as safe HTML, for both legacy plain-text articles and new rich-text ones */
 export function articleHtml(n: { content: string; content_format: "text" | "html" }): string {
-  if (n.content_format === "html") return sanitizeArticleHtml(n.content);
+  if (n.content_format === "html") return withPhotoCopies(sanitizeArticleHtml(n.content));
   return n.content
     .split(/\r?\n\s*\r?\n|\r?\n/)
     .map((p) => p.trim())

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { photoThumb } from "@/lib/photo";
 import Link from "next/link";
 import { getTeam } from "@/lib/queries";
 import { authorPath } from "@/lib/format";
@@ -29,7 +30,7 @@ export default async function Team() {
             const card = (
               <>
                 {m.avatar_url ? (
-                  <Image src={m.avatar_url} alt={m.full_name} width={160} height={160} unoptimized={!/supabase\.co/.test(m.avatar_url)} className="mx-auto h-32 w-32 rounded-full object-cover" />
+                  <Image src={photoThumb(m.avatar_url)} alt={m.full_name} width={160} height={160} unoptimized={!/supabase\.co/.test(m.avatar_url)} className="mx-auto h-32 w-32 rounded-full object-cover" />
                 ) : (
                   <span className="mx-auto grid h-32 w-32 place-items-center rounded-full bg-brand-soft text-4xl font-bold text-brand" aria-hidden>{m.full_name.slice(0, 1)}</span>
                 )}

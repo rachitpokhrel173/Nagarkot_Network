@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { adSchema, categorySchema, firstError } from "@/lib/validation";
 import { slugify } from "@/lib/format";
 import { MEDIA_BUCKET } from "@/lib/env";
+import { allCopyPaths } from "@/lib/photo-copies";
 import { adminClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/server-env";
 import { act, dbMessage, logActivity, type ActionResult } from "./util";
@@ -134,7 +135,7 @@ export async function deleteMedia(id: number, force = false): Promise<ActionResu
     // The row delete above is the permission check (own files, or admin). The file itself is removed
     // with the service role so writers can clean up their own uploads too.
     const storage = isServiceRoleConfigured() ? adminClient().storage : supabase.storage;
-    await storage.from(MEDIA_BUCKET).remove([m.path]);
+    await storage.from(MEDIA_BUCKET).remove([m.path, ...allCopyPaths(m.path)]);
     await logActivity(supabase, "deleted", "media", id, m.path);
     return { ok: true, message: "File deleted." };
   });

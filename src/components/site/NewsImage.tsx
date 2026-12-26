@@ -1,9 +1,8 @@
 import Image from "next/image";
-
-const SUPABASE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//;
+import { photoSrcSet } from "@/lib/photo";
 
 /**
- * Article image. Supabase Storage images are resized/optimised by next/image; other https images
+ * Article image. The browser picks the smallest stored copy that fits the screen; other https images
  * (e.g. older posts imported from Facebook) are shown as-is; missing images get a branded placeholder.
  */
 export function NewsImage({ src, alt, sizes, priority, className = "" }: {
@@ -13,14 +12,16 @@ export function NewsImage({ src, alt, sizes, priority, className = "" }: {
   return (
     <div className={`zoom relative overflow-hidden bg-surface ${className}`}>
       {valid ? (
-        <Image
+        // eslint-disable-next-line @next/next/no-img-element -- srcset of our own stored copies
+        <img
           src={src!}
-          alt={alt}
-          fill
+          srcSet={photoSrcSet(src!)}
           sizes={sizes}
-          priority={priority}
-          unoptimized={!SUPABASE.test(src!)}
-          className="object-cover"
+          alt={alt}
+          decoding="async"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
+          className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (
         <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-surface to-[#e9ecf1]">

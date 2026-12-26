@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { photoThumb } from "@/lib/photo";
 import { PlayCircle } from "lucide-react";
 import { getByCategory, getCategories, getFlagged, getLatest, getPhotoStories, getVideos } from "@/lib/queries";
 import type { Category, NewsCard } from "@/lib/types";
@@ -170,7 +171,7 @@ function OpinionCard({ n }: { n: NewsCard }) {
     <article className="group rounded-md border border-line p-5">
       <div className="flex items-center gap-3">
         {a?.avatar_url ? (
-          <Image src={a.avatar_url} alt="" width={48} height={48} unoptimized={!/supabase\.co/.test(a.avatar_url)} className="h-12 w-12 rounded-full object-cover" />
+          <Image src={photoThumb(a.avatar_url)} alt="" width={48} height={48} unoptimized={!/supabase\.co/.test(a.avatar_url)} className="h-12 w-12 rounded-full object-cover" />
         ) : (
           <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft font-bold text-brand">{(a?.full_name || n.author_name || "न").slice(0, 1)}</span>
         )}

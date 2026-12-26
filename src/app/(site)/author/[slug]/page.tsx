@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { photoThumb } from "@/lib/photo";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Globe } from "lucide-react";
@@ -63,7 +64,7 @@ async function AuthorList({ slug, page }: { slug: string; page: number }) {
         header={
           <header className="mb-8 flex flex-col gap-6 border-b border-line pb-8 sm:flex-row sm:items-center">
             {a.avatar_url ? (
-              <Image src={a.avatar_url} alt={a.full_name} width={120} height={120} unoptimized={!/supabase\.co/.test(a.avatar_url)} className="h-28 w-28 rounded-full object-cover" />
+              <Image src={photoThumb(a.avatar_url)} alt={a.full_name} width={120} height={120} unoptimized={!/supabase\.co/.test(a.avatar_url)} className="h-28 w-28 rounded-full object-cover" />
             ) : (
               <span className="grid h-28 w-28 place-items-center rounded-full bg-brand-soft text-4xl font-bold text-brand" aria-hidden>{a.full_name.slice(0, 1)}</span>
             )}

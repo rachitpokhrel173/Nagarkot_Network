@@ -3,10 +3,12 @@ import { currentStaff } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { slugify } from "@/lib/format";
+import { COPY_QUALITY, copyPath, copyWidthsFor } from "@/lib/photo-copies";
 
 // Image upload for the media library and editor. Every file is decoded and re-encoded on the server:
 // that proves it is a real image (SVG and other formats are refused), strips EXIF/GPS metadata,
-// fixes rotation, caps the size and converts to WebP for fast pages.
+// fixes rotation, caps the size and converts to WebP for fast pages. Smaller copies are stored next to
+// each photo so phones do not download the full size (see lib/photo-copies.ts).
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -59,10 +61,22 @@ export async function POST(request: Request) {
 
       const d = new Date();
       const base = slugify(file.name.replace(/\.[^.]+$/, "")).slice(0, 50) || "image";
-      const path = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${base}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const path = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${base}-${crypto.randomUUID().slice(0, 8)}${animated ? "" : `-w${info.width}`}.${ext}`;
 
-      const up = await supabase.storage.from(MEDIA_BUCKET).upload(path, data, { contentType, cacheControl: "31536000", upsert: false });
-      if (up.error) throw new Error("Storage refused the file.");
+      const outputs = [{ path, data }];
+      if (!animated) {
+        for (const w of copyWidthsFor(info.width)) {
+          outputs.push({ path: copyPath(path, w), data: await sharp(data).resize({ width: w }).webp({ quality: COPY_QUALITY }).toBuffer() });
+        }
+      }
+      const paths = outputs.map((o) => o.path);
+      const ups = await Promise.all(
+        outputs.map((o) => supabase.storage.from(MEDIA_BUCKET).upload(o.path, o.data, { contentType, cacheControl: "31536000", upsert: false })),
+      );
+      if (ups.some((u) => u.error)) {
+        await supabase.storage.from(MEDIA_BUCKET).remove(paths);
+        throw new Error("Storage refused the file.");
+      }
       const url = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
       const height = animated && info.pageHeight ? info.pageHeight : info.height;
       const { data: row, error } = await supabase
@@ -71,7 +85,7 @@ export async function POST(request: Request) {
         .select("*")
         .single();
       if (error) {
-        await supabase.storage.from(MEDIA_BUCKET).remove([path]);
+        await supabase.storage.from(MEDIA_BUCKET).remove(paths);
         throw new Error("Could not record the file.");
       }
       results.push({ ok: true, name: file.name, item: row });

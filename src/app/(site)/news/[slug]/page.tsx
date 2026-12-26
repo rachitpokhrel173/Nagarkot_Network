@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { photoThumb } from "@/lib/photo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
@@ -159,7 +160,7 @@ async function Article({ rawSlug }: { rawSlug: string }) {
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-line py-4">
               <div className="flex items-center gap-3">
                 {n.author?.avatar_url ? (
-                  <Image src={n.author.avatar_url} alt="" width={48} height={48} unoptimized={!/supabase\.co/.test(n.author.avatar_url)} className="h-12 w-12 rounded-full object-cover" />
+                  <Image src={photoThumb(n.author.avatar_url)} alt="" width={48} height={48} unoptimized={!/supabase\.co/.test(n.author.avatar_url)} className="h-12 w-12 rounded-full object-cover" />
                 ) : (
                   <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft font-bold text-brand" aria-hidden>{authorName.slice(0, 1)}</span>
                 )}
@@ -238,7 +239,7 @@ async function Article({ rawSlug }: { rawSlug: string }) {
               {n.author && (
                 <aside className="mt-10 flex gap-4 rounded-md bg-surface p-5">
                   {n.author.avatar_url && (
-                    <Image src={n.author.avatar_url} alt="" width={64} height={64} unoptimized={!/supabase\.co/.test(n.author.avatar_url)} className="h-16 w-16 shrink-0 rounded-full object-cover" />
+                    <Image src={photoThumb(n.author.avatar_url)} alt="" width={64} height={64} unoptimized={!/supabase\.co/.test(n.author.avatar_url)} className="h-16 w-16 shrink-0 rounded-full object-cover" />
                   )}
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-muted">लेखक</div>

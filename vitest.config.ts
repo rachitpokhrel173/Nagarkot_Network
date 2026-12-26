@@ -18,6 +18,7 @@ export default defineConfig({
       CRON_SECRET: "test-cron-secret",
       META_APP_SECRET: "test-app-secret",
       NEXT_PUBLIC_SITE_URL: "https://nagarkotnetwork.com",
+      NEXT_PUBLIC_SUPABASE_URL: "https://test.supabase.co",
     },
   },
 });

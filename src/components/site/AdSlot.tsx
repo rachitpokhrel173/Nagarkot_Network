@@ -1,3 +1,4 @@
+import { photoSrcSet } from "@/lib/photo";
 import { getAds } from "@/lib/queries";
 import type { AdPlacement } from "@/lib/types";
 import { AdImpressions } from "./AdImpressions";
@@ -25,7 +26,7 @@ export async function AdSlot({ placement, className = "", max = 1 }: { placement
       <div className="space-y-3">
         {ads.map((ad) => {
           // eslint-disable-next-line @next/next/no-img-element -- ad creatives are arbitrary sizes/hosts
-          const img = <img src={ad.image_url} alt={ad.alt_text || ad.title} loading="lazy" className={`mx-auto h-auto w-full object-contain ${SIZES[placement]}`} />;
+          const img = <img src={ad.image_url} srcSet={photoSrcSet(ad.image_url)} sizes="(max-width:1024px) 100vw, 1280px" alt={ad.alt_text || ad.title} loading="lazy" className={`mx-auto h-auto w-full object-contain ${SIZES[placement]}`} />;
           return (
             <div key={ad.id}>
               <div className="mb-1 text-center text-[10px] uppercase tracking-[0.2em] text-muted/70">विज्ञापन</div>
