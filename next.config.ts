@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for cPanel "Setup Node.js App" (see DEPLOY-CPANEL.md)
   output: "standalone",
   images: {
+    // Serve files directly: the Vercel image optimizer returns 402 (broken images) once its quota is used up.
+    // Uploads are already resized and converted to WebP in /api/admin/media.
+    unoptimized: true,
     // News images live in Supabase Storage
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
     formats: ["image/avif", "image/webp"],
