@@ -144,7 +144,7 @@ export function OverlayCard({ n, className = "aspect-[4/3]" }: { n: NewsCard; cl
     <article className="group relative overflow-hidden rounded-sm">
       <Link href={newsPath(n)} className="block">
         <NewsImage src={n.image_url} alt={n.image_alt || n.title} sizes="(max-width:640px) 100vw, 33vw" className={className} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-4">
           {n.category && <span className="text-xs font-bold text-white/80">{n.category.name}</span>}
           <h3 className="headline mt-1 text-[1.08rem] text-white line-clamp-3">{n.title}</h3>

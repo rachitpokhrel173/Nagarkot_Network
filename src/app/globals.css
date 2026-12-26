@@ -31,7 +31,9 @@ body {
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 
 /* Headlines: Mukta reads best for Devanagari at display sizes; generous line-height so matras never clip */
-.headline { font-family: var(--font-head); font-weight: 700; line-height: 1.42; letter-spacing: -0.005em; color: var(--color-ink); }
+.headline { font-family: var(--font-head); font-weight: 700; line-height: 1.42; letter-spacing: -0.005em; }
+/* Colour sits in a layer so utilities such as text-white can override it on dark backgrounds */
+@layer components { .headline { color: var(--color-ink); } }
 .link-hover { transition: color .15s; }
 .link-hover:hover, a:hover > .link-hover, .group:hover .group-link { color: var(--color-brand); }
 
