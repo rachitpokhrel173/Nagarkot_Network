@@ -30,32 +30,33 @@ export default async function HomePage() {
   }
 
   // Hero: editors' featured stories first, topped up with the newest news. Nothing repeats below it.
-  const hero = [...featured, ...latest.filter((n) => !featured.some((f) => f.id === n.id))].slice(0, 4);
+  const hero = [...featured, ...latest.filter((n) => !featured.some((f) => f.id === n.id))].slice(0, 6);
   const [lead, ...secondary] = hero;
   const shown = new Set(hero.map((n) => n.id));
-  const fresh = latest.filter((n) => !shown.has(n.id));
+  const fresh = latest.filter((n) => !shown.has(n.id)).slice(0, 12);
+  const half = Math.ceil(fresh.length / 2); // two even columns, however many stories there are
 
   const homeCats = categories.filter((c) => c.show_on_home);
   const opinion = homeCats.find((c) => c.slug === "opinion");
   const sections = await Promise.all(
     homeCats.filter((c) => c !== opinion).map(async (c) => ({ c, items: (await getByCategory(c.id, 5)).items })),
   );
+  const fullSections = sections.filter((s) => s.items.length >= 4);
+  const smallSections = sections.filter((s) => s.items.length > 0 && s.items.length < 4);
   const opinionItems = opinion ? (await getByCategory(opinion.id, 4)).items : [];
 
   return (
     <div className="mx-auto max-w-7xl px-4">
       {/* ── Hero ── */}
-      <section aria-label="मुख्य समाचार" className="grid gap-8 border-b border-line py-8 lg:grid-cols-12">
+      <section aria-label="मुख्य समाचार" className="grid gap-6 border-b border-line py-5 sm:py-8 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-8">
           <LeadStory n={lead} />
         </div>
-        <div className="lg:col-span-4 lg:border-l lg:border-line lg:pl-8">
-          <div className="grid gap-6 sm:grid-cols-3 lg:grid-cols-1">
-            {secondary.map((n) => (
-              <StoryCard key={n.id} n={n} />
-            ))}
+        {secondary.length > 0 && (
+          <div className="border-t border-line pt-5 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            {secondary.map((n) => <RowCard key={n.id} n={n} />)}
           </div>
-        </div>
+        )}
       </section>
 
       <AdSlot placement="home_banner" className="mx-auto max-w-5xl py-8" />
@@ -65,9 +66,11 @@ export default async function HomePage() {
         <div className="lg:col-span-8">
           <SectionHeader title="ताजा समाचार" href="/latest" more="सबै" />
           {fresh.length ? (
-            <div className="grid gap-x-8 md:grid-cols-2">
-              <div>{fresh.slice(0, 6).map((n) => <RowCard key={n.id} n={n} />)}</div>
-              <div className="mt-4 border-t border-line pt-4 md:mt-0 md:border-0 md:pt-0">{fresh.slice(6, 12).map((n) => <RowCard key={n.id} n={n} />)}</div>
+            <div className={`grid gap-x-8 ${fresh.length > 1 ? "md:grid-cols-2" : ""}`}>
+              <div>{fresh.slice(0, half).map((n) => <RowCard key={n.id} n={n} />)}</div>
+              {fresh.length > half && (
+                <div className="mt-4 border-t border-line pt-4 md:mt-0 md:border-0 md:pt-0">{fresh.slice(half).map((n) => <RowCard key={n.id} n={n} />)}</div>
+              )}
             </div>
           ) : (
             <EmptyState>थप समाचार चाँडै…</EmptyState>
@@ -76,7 +79,7 @@ export default async function HomePage() {
           {picks.length > 0 && (
             <div className="mt-12">
               <SectionHeader title="सम्पादकको रोजाइ" />
-              <div className="grid gap-6 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-6">
                 {picks.map((n) => <StoryCard key={n.id} n={n} showExcerpt />)}
               </div>
             </div>
@@ -91,18 +94,42 @@ export default async function HomePage() {
       {exclusive.length > 0 && (
         <section className="py-8">
           <SectionHeader title="विशेष रिपोर्ट" />
-          <div className="grid gap-5 md:grid-cols-3">
-            {exclusive.map((n) => <OverlayCard key={n.id} n={n} className="aspect-[4/3]" />)}
+          {/* Phones: swipe sideways instead of three stacked full-width photos */}
+          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0">
+            {exclusive.map((n) => (
+              <div key={n.id} className="w-[80%] shrink-0 snap-start only:w-full md:w-auto">
+                <OverlayCard n={n} className="aspect-[4/3]" />
+              </div>
+            ))}
           </div>
         </section>
       )}
 
       {/* ── Category sections ── */}
-      {sections
-        .filter((s) => s.items.length)
-        .map(({ c, items }, i) => (
-          <CategorySection key={c.id} c={c} items={items} flip={i % 2 === 1} />
-        ))}
+      {fullSections.map(({ c, items }) => <CategorySection key={c.id} c={c} items={items} />)}
+
+      {/* Categories with only a few stories sit side by side, so none leaves a hole in the page */}
+      {smallSections.length > 0 && (
+        <div className={`grid gap-x-8 gap-y-10 border-t border-line py-8 sm:py-10 ${smallSections.length > 1 ? "md:grid-cols-2" : ""} ${smallSections.length > 2 ? "lg:grid-cols-3" : ""}`}>
+          {smallSections.map(({ c, items: [first, ...rest] }) => (
+            <section key={c.id}>
+              <SectionHeader title={c.name} href={categoryPath(c.slug)} />
+              {smallSections.length > 1 ? (
+                <>
+                  <StoryCard n={first} showCategory={false} />
+                  {rest.length > 0 && (
+                    <div className="mt-4 border-t border-line pt-4">
+                      {rest.map((n) => <RowCard key={n.id} n={n} showCategory={false} />)}
+                    </div>
+                  )}
+                </>
+              ) : (
+                [first, ...rest].map((n) => <RowCard key={n.id} n={n} showExcerpt showCategory={false} />)
+              )}
+            </section>
+          ))}
+        </div>
+      )}
 
       {/* ── Opinion & interviews ── */}
       {opinion && opinionItems.length > 0 && (
@@ -148,17 +175,17 @@ export default async function HomePage() {
   );
 }
 
-function CategorySection({ c, items, flip }: { c: Category; items: NewsCard[]; flip: boolean }) {
+function CategorySection({ c, items }: { c: Category; items: NewsCard[] }) {
   const [first, ...rest] = items;
   return (
-    <section className="border-t border-line py-10 first-of-type:border-0">
+    <section className="border-t border-line py-8 sm:py-10">
       <SectionHeader title={c.name} href={categoryPath(c.slug)} />
-      <div className={`grid gap-8 lg:grid-cols-12 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-7">
-          <StoryCard n={first} size="lg" showExcerpt />
+          <StoryCard n={first} size="lg" showExcerpt showCategory={false} />
         </div>
-        <div className="lg:col-span-5">
-          {rest.map((n) => <RowCard key={n.id} n={n} />)}
+        <div className="border-t border-line pt-5 lg:col-span-5 lg:border-t-0 lg:pt-0">
+          {rest.map((n) => <RowCard key={n.id} n={n} showCategory={false} />)}
         </div>
       </div>
     </section>

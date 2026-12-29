@@ -85,29 +85,29 @@ export function BannerStory({ n }: { n: NewsCard }) {
 }
 
 /** Medium card: image on top */
-export function StoryCard({ n, size = "md", showExcerpt = false }: { n: NewsCard; size?: "md" | "lg"; showExcerpt?: boolean }) {
+export function StoryCard({ n, size = "md", showExcerpt = false, showCategory = true }: { n: NewsCard; size?: "md" | "lg"; showExcerpt?: boolean; showCategory?: boolean }) {
   return (
     <article className="group">
       <Link href={newsPath(n)} className="relative block">
         <NewsImage src={n.image_url} alt={n.image_alt || n.title} sizes={size === "lg" ? "(max-width:768px) 100vw, 50vw" : "(max-width:640px) 100vw, (max-width:1024px) 50vw, 25vw"} className="aspect-[16/10] rounded-sm" />
         <VideoMark n={n} />
       </Link>
-      <div className="mt-2.5"><CategoryBadge n={n} /></div>
+      {showCategory && <div className="mt-2.5"><CategoryBadge n={n} /></div>}
       <Link href={newsPath(n)}>
-        <h3 className={`headline group-link mt-1 transition-colors line-clamp-3 ${size === "lg" ? "text-[1.35rem]" : "text-[1.08rem]"}`}>{n.title}</h3>
+        <h3 className={`headline group-link ${showCategory ? "mt-1" : "mt-2.5"} transition-colors line-clamp-3 ${size === "lg" ? "text-[1.35rem] sm:text-[1.6rem]" : "text-[1.02rem] sm:text-[1.08rem]"}`}>{n.title}</h3>
       </Link>
-      {showExcerpt && <p className="mt-1.5 text-[0.95rem] text-muted line-clamp-2">{excerptOf(n, 150)}</p>}
+      {showExcerpt && <p className={`mt-1.5 text-[0.95rem] text-muted line-clamp-2 ${size === "lg" ? "" : "max-sm:hidden"}`}>{excerptOf(n, 150)}</p>}
       <Meta n={n} className="mt-1.5" />
     </article>
   );
 }
 
 /** Row: thumbnail beside the headline */
-export function RowCard({ n, showExcerpt = false, imageSide = "right" }: { n: NewsCard; showExcerpt?: boolean; imageSide?: "left" | "right" }) {
+export function RowCard({ n, showExcerpt = false, showCategory = true, imageSide = "right" }: { n: NewsCard; showExcerpt?: boolean; showCategory?: boolean; imageSide?: "left" | "right" }) {
   return (
     <article className={`group flex gap-4 border-b border-line py-4 first:pt-0 last:border-0 last:pb-0 ${imageSide === "left" ? "flex-row-reverse" : ""}`}>
       <div className="min-w-0 flex-1">
-        <CategoryBadge n={n} />
+        {showCategory && <CategoryBadge n={n} />}
         <Link href={newsPath(n)}>
           <h3 className="headline group-link mt-0.5 text-[1.08rem] transition-colors line-clamp-3">{n.title}</h3>
         </Link>

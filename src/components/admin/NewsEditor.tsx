@@ -78,7 +78,7 @@ const WRITER_STATUSES: NewsStatus[] = ["draft", "pending_review"];
 
 type Form = Omit<EditorArticle, "id" | "slug" | "updated_at" | "status" | "created_by" | "published_at"> & { slug: string };
 
-function initialForm(a: EditorArticle | null, me: Props["me"]): Form {
+function initialForm(a: EditorArticle | null, me: Props["me"], canFlag: boolean): Form {
   return {
     title: a?.title ?? "",
     title_en: a?.title_en ?? "",
@@ -96,8 +96,9 @@ function initialForm(a: EditorArticle | null, me: Props["me"]): Form {
     seo_title: a?.seo_title ?? "",
     seo_description: a?.seo_description ?? "",
     seo_keywords: a?.seo_keywords ?? "",
-    is_featured: a?.is_featured ?? false,
-    is_breaking: a?.is_breaking ?? false,
+    // New articles start as breaking + featured; an existing article keeps whatever was saved
+    is_featured: a ? a.is_featured : canFlag,
+    is_breaking: a ? a.is_breaking : canFlag,
     is_editors_pick: a?.is_editors_pick ?? false,
     is_exclusive: a?.is_exclusive ?? false,
     allow_comments: a?.allow_comments ?? true,
@@ -110,7 +111,7 @@ function initialForm(a: EditorArticle | null, me: Props["me"]): Form {
 export function NewsEditor(props: Props) {
   const { article, categories, authors, me, perms, fbSettings, fbConnected, fbPublication, revisions } = props;
   const router = useRouter();
-  const [form, setForm] = useState<Form>(() => initialForm(article, me));
+  const [form, setForm] = useState<Form>(() => initialForm(article, me, perms.flags));
   const [id, setId] = useState<number | null>(article?.id ?? null);
   const [savedSlug, setSavedSlug] = useState(article?.slug ?? "");
   const [status, setStatus] = useState<NewsStatus>(article?.status ?? "draft");
